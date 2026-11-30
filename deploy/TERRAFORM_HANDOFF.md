@@ -28,14 +28,14 @@ Provision **EC2-2** first (or pass its `private_ip` into EC2-1 and EC2-3 `user_d
 
 ## 3. Security Group Rules
 
-| Instance | Inbound Port | Allowed Source | Purpose |
-| :--- | :--- | :--- | :--- |
-| **EC2-1 (Frontend)** | `80` (TCP) | `0.0.0.0/0` | Public HTTP traffic to Nginx |
-| **EC2-1 (Frontend)** | `22` (TCP) | Admin IP | SSH (optional) |
+| Instance              | Inbound Port | Allowed Source              | Purpose                                                   |
+| :-------------------- | :----------- | :-------------------------- | :-------------------------------------------------------- |
+| **EC2-1 (Frontend)**  | `80` (TCP)   | `0.0.0.0/0`                 | Public HTTP traffic to Nginx                              |
+| **EC2-1 (Frontend)**  | `22` (TCP)   | Admin IP                    | SSH (optional)                                            |
 | **EC2-2 (User Auth)** | `4001` (TCP) | **EC2-1 SG** & **EC2-3 SG** | `/api/auth/*` from Nginx + recipient checks from Messages |
-| **EC2-2 (User Auth)** | `22` (TCP) | Admin IP | SSH (optional) |
-| **EC2-3 (Messages)** | `4002` (TCP) | **EC2-1 SG** only | `/api/messages/*` from Nginx |
-| **EC2-3 (Messages)** | `22` (TCP) | Admin IP | SSH (optional) |
+| **EC2-2 (User Auth)** | `22` (TCP)   | Admin IP                    | SSH (optional)                                            |
+| **EC2-3 (Messages)**  | `4002` (TCP) | **EC2-1 SG** only           | `/api/messages/*` from Nginx                              |
+| **EC2-3 (Messages)**  | `22` (TCP)   | Admin IP                    | SSH (optional)                                            |
 
 > **Important**: Port `5432` (PostgreSQL) is **NOT** published to the host on EC2-2 or EC2-3. Postgres is isolated inside each instance's private Docker network.
 
@@ -47,6 +47,7 @@ Each EC2 directory under `deploy/` contains a ready-to-run `docker-compose.yml` 
 
 - **EC2-1 (`deploy/ec2-1-frontend/docker-compose.yml`)**
   Required `.env`:
+
   ```env
   DOCKER_REGISTRY=hassnain123123
   IMAGE_TAG=latest
@@ -58,6 +59,7 @@ Each EC2 directory under `deploy/` contains a ready-to-run `docker-compose.yml` 
 
 - **EC2-2 (`deploy/ec2-2-auth/docker-compose.yml`)**
   Required `.env`:
+
   ```env
   DOCKER_REGISTRY=hassnain123123
   IMAGE_TAG=latest
@@ -87,6 +89,13 @@ Each EC2 directory under `deploy/` contains a ready-to-run `docker-compose.yml` 
 > **Note**: `TOKEN_SECRET` and `INTERNAL_API_KEY` must match between EC2-2 and EC2-3.
 
 ---
+
+## Frontend container port
+
+The frontend image runs Nginx as UID 101 on container port 8080. The EC2 Compose
+file maps host port 80 to container port 8080, so the host security group and
+external health-check URL remain on port 80. For a direct container target, use
+port 8080 instead. Authentication and messaging retain ports 4001 and 4002.
 
 ## 5. Health Checks
 

@@ -3,3 +3,9 @@ dist
 .env
 .git
 npm-debug.log
+coverage
+test
+src/__tests__
+jest.config.cjs
+babel.config.cjs
+.env.*
