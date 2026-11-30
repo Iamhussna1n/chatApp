@@ -24,10 +24,15 @@ function Login() {
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         localStorage.setItem("token", data.token);
-        localStorage.setItem("userEmail", data.email || email.trim().toLowerCase());
+        localStorage.setItem(
+          "userEmail",
+          data.email || email.trim().toLowerCase(),
+        );
         navigate("/dashboard");
       } else {
-        setError(data.message || "Wrong email or password, try logging in again");
+        setError(
+          data.message || "Wrong email or password, try logging in again",
+        );
       }
     } catch (err) {
       console.error(err);
@@ -38,9 +43,14 @@ function Login() {
   }
 
   return (
-    <div style={{ maxWidth: 400, margin: "40px auto", fontFamily: "sans-serif" }}>
+    <div
+      style={{ maxWidth: 400, margin: "40px auto", fontFamily: "sans-serif" }}
+    >
       <h2>Login</h2>
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <form
+        onSubmit={handleSubmit}
+        style={{ display: "flex", flexDirection: "column", gap: 12 }}
+      >
         <label htmlFor="email">Email</label>
         <input
           type="email"
