@@ -1,5 +1,5 @@
 module.exports = {
-  testEnvironment: "jsdom",
+  testEnvironment: "<rootDir>/test/jsdom-environment.cjs",
   testMatch: ["<rootDir>/src/**/*.test.ts?(x)"],
   setupFiles: ["<rootDir>/test/polyfills.cjs"],
   setupFilesAfterEnv: ["<rootDir>/test/setup.cjs"],

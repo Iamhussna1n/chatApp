@@ -112,6 +112,13 @@ thresholds and container policies. Compatible frontend dependency updates remove
 the high-severity findings seen during setup. Remaining moderate test-tool
 findings are documented in [SECURITY.md](../SECURITY.md).
 
+The frontend uses a custom environment based on Jest's
+`@jest/environment-jsdom-abstract` so jsdom and its patched HTML parser can be
+updated directly. A scoped Ajv 6 override replaces its abandoned URI parser with
+`fast-uri`. Regression tests cover malformed HTML, schema references, and Unicode
+URI paths. Keep these checks when updating frontend dependencies; details and
+the original Snyk findings are recorded in [SECURITY.md](../SECURITY.md).
+
 ## Local pipeline checks
 
 ```bash
