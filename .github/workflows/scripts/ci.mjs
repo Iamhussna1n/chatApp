@@ -439,7 +439,22 @@ export function main(command) {
         );
         try {
           if (result.error) throw result.error;
-          scanOutcome(result.status, JSON.parse(readFileSync(report)));
+          const scanReport = JSON.parse(readFileSync(report));
+          console.log(`Image vulnerability report: ${image.name}`);
+          // Render the saved result without rescanning or changing its exit code.
+          run("trivy", [
+            "convert",
+            "--format",
+            "table",
+            "--table-mode",
+            "detailed",
+            "--scanners",
+            "vuln",
+            "--severity",
+            "HIGH,CRITICAL",
+            report,
+          ]);
+          scanOutcome(result.status, scanReport);
         } catch (error) {
           console.error(`::error::${image.name}: ${error.message}`);
           failures.push(image.name);

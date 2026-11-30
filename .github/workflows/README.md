@@ -106,6 +106,14 @@ numeric UID. Backend images include only production dependencies and runtime
 source. The frontend uses unprivileged Nginx on container port 8080. Compose keeps
 the local browser URL at port 8080 and the EC2 frontend host port at 80.
 
+Backend runtime images remove npm, npx, and Yarn after dependencies are installed
+in the earlier stage; start them with `node server.js`. The frontend applies
+pinned Nginx and Alpine security updates while retaining its digest-pinned base
+and final non-root user. Image scan jobs print detailed vulnerability tables from
+the saved JSON reports and retain the original scan exit status. See the
+[container remediation record](../SECURITY.md#container-image-remediation--1-december-2026)
+for the original findings and package versions.
+
 Use `npm ci --prefix <service-directory>` after dependency changes; update and
 commit lockfiles together with package manifests. Maintain the existing test
 thresholds and container policies. Compatible frontend dependency updates remove
