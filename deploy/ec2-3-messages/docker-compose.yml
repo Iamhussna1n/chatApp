@@ -1,0 +1,45 @@
+services:
+  messages-postgres:
+    image: postgres:16-alpine
+    container_name: messages-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-messages_db}
+    volumes:
+      - messages_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-messages_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - messages-net
+
+  messages-service:
+    image: ${DOCKER_REGISTRY}/chatapp-messages:${IMAGE_TAG:-latest}
+    container_name: messages-service
+    restart: unless-stopped
+    depends_on:
+      messages-postgres:
+        condition: service_healthy
+    ports:
+      - "4002:4002"
+    environment:
+      PORT: 4002
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@messages-postgres:5432/${POSTGRES_DB:-messages_db}
+      TOKEN_SECRET: ${TOKEN_SECRET}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      AUTH_SERVICE_URL: http://${AUTH_SERVICE_HOST}:${AUTH_SERVICE_PORT:-4001}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-Hassnain <ourchatapp@hassnainsaleem.me>}
+    networks:
+      - messages-net
+
+volumes:
+  messages_pgdata:
+
+networks:
+  messages-net:
+    driver: bridge

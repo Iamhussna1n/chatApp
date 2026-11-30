@@ -1,54 +1,72 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
 function Signup() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  async function handleSubmit(e : React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
     try {
-      const response : any= await fetch("http://localhost:3000/signup", {
+      const response = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          email: email,
-          password: password,
+          email: email.trim(),
+          password,
         }),
       });
-      console.log("the response :", response)
+      const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        alert("successfull login")
-        navigate('/login');
+        navigate("/login");
+      } else {
+        setError(data.message || "Error while signing up");
       }
-      else{
-        alert("Error while signing in due to some backend issues")
-      }
-    } catch (error: any) {
-      console.log(error);
+    } catch (err) {
+      console.error(err);
+      setError("Network error while signing up");
+    } finally {
+      setLoading(false);
     }
   }
+
   return (
-    <>
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="email">Enter your email: </label>
+    <div style={{ maxWidth: 400, margin: "40px auto", fontFamily: "sans-serif" }}>
+      <h2>Sign Up</h2>
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <label htmlFor="email">Email</label>
         <input
-          type="text"
+          type="email"
           id="email"
+          name="email"
+          required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          name="email"
         />
-        <label htmlFor="password">Enter the password: </label>
+        <label htmlFor="password">Password</label>
         <input
           type="password"
           id="password"
+          name="password"
+          required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          name="password"
         />
-        <input type="submit" value="Signup" />
+        {error && <p style={{ color: "crimson", margin: 0 }}>{error}</p>}
+        <button type="submit" disabled={loading}>
+          {loading ? "Signing up..." : "Signup"}
+        </button>
       </form>
-    </>
+      <p style={{ marginTop: 16 }}>
+        Already have an account? <Link to="/login">Login</Link>
+      </p>
+    </div>
   );
 }
+
 export default Signup;

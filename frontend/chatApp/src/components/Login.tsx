@@ -1,52 +1,72 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+
 function Login() {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  async function handleSubmit(e : React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
     try {
-        const response = await fetch('http://localhost:3000/login', {
-            method : "POST",
-            headers : {'content-type' : 'application/json'},
-            body : JSON.stringify({
-                email : email,
-                password : password
-            })
-        })
-        if(response.ok){
-            const data = await response.json()
-            localStorage.setItem("token", data.token)
-            localStorage.setItem("userEmail", email)
-            console.log("token :", data.token)
-            navigate('/dashboard')
-        }
-        else{
-            alert("wrong email or password, try loggin in again")
-        }
-    } catch (error) {
-        console.log(error)
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("userEmail", data.email || email.trim().toLowerCase());
+        navigate("/dashboard");
+      } else {
+        setError(data.message || "Wrong email or password, try logging in again");
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Network error while logging in");
+    } finally {
+      setLoading(false);
     }
   }
+
   return (
-    <form onSubmit={handleSubmit}>
-      <label htmlFor="email">Enter your email: </label>
-      <input
-        type="text"
-        id="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <label htmlFor="password">Enter the password: </label>
-      <input
-        type="password"
-        id="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <input type="submit" value="Login" />
-    </form>
+    <div style={{ maxWidth: 400, margin: "40px auto", fontFamily: "sans-serif" }}>
+      <h2>Login</h2>
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <label htmlFor="email">Email</label>
+        <input
+          type="email"
+          id="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <label htmlFor="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {error && <p style={{ color: "crimson", margin: 0 }}>{error}</p>}
+        <button type="submit" disabled={loading}>
+          {loading ? "Logging in..." : "Login"}
+        </button>
+      </form>
+      <p style={{ marginTop: 16 }}>
+        Don&apos;t have an account? <Link to="/signup">Sign up</Link>
+      </p>
+    </div>
   );
 }
+
 export default Login;

@@ -1,0 +1,12 @@
+services:
+  frontend:
+    image: ${DOCKER_REGISTRY}/chatapp-frontend:${IMAGE_TAG:-latest}
+    container_name: chatapp-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      AUTH_SERVICE_HOST: ${AUTH_SERVICE_HOST}
+      AUTH_SERVICE_PORT: ${AUTH_SERVICE_PORT:-4001}
+      MESSAGES_SERVICE_HOST: ${MESSAGES_SERVICE_HOST}
+      MESSAGES_SERVICE_PORT: ${MESSAGES_SERVICE_PORT:-4002}

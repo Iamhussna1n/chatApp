@@ -1,0 +1,74 @@
+services:
+  auth-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: authuser
+      POSTGRES_PASSWORD: authpassword
+      POSTGRES_DB: auth_db
+    volumes:
+      - local_auth_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authuser -d auth_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build:
+      context: ./services/auth-service
+    depends_on:
+      auth-postgres:
+        condition: service_healthy
+    environment:
+      PORT: 4001
+      DATABASE_URL: postgres://authuser:authpassword@auth-postgres:5432/auth_db
+      TOKEN_SECRET: local-dev-jwt-secret
+      INTERNAL_API_KEY: local-dev-internal-key
+
+  messages-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: msguser
+      POSTGRES_PASSWORD: msgpassword
+      POSTGRES_DB: messages_db
+    volumes:
+      - local_messages_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U msguser -d messages_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  messages-service:
+    build:
+      context: ./services/messages-service
+    depends_on:
+      messages-postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    environment:
+      PORT: 4002
+      DATABASE_URL: postgres://msguser:msgpassword@messages-postgres:5432/messages_db
+      TOKEN_SECRET: local-dev-jwt-secret
+      INTERNAL_API_KEY: local-dev-internal-key
+      AUTH_SERVICE_URL: http://auth-service:4001
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+
+  frontend:
+    build:
+      context: ./frontend/chatApp
+    depends_on:
+      - auth-service
+      - messages-service
+    ports:
+      - "8080:80"
+    environment:
+      AUTH_SERVICE_HOST: auth-service
+      AUTH_SERVICE_PORT: 4001
+      MESSAGES_SERVICE_HOST: messages-service
+      MESSAGES_SERVICE_PORT: 4002
+
+volumes:
+  local_auth_pgdata:
+  local_messages_pgdata:
