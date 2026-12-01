@@ -347,6 +347,13 @@ export function main(command) {
           "--provenance=false",
           "--label",
           `org.opencontainers.image.revision=${process.env.GITHUB_SHA}`,
+          // npm ci layers depend on the lockfiles, not on this commit, so
+          // they survive a push. One scope per service, because a shared
+          // scope would let each image overwrite the previous image's cache.
+          "--cache-from",
+          `type=gha,scope=${service.name}`,
+          "--cache-to",
+          `type=gha,mode=max,scope=${service.name},ignore-error=true`,
           "--tag",
           tag,
           service.path,
