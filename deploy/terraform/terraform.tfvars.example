@@ -1,0 +1,19 @@
+# Copy to terraform.tfvars and edit. Every value here is a non-secret
+# placeholder; real credentials go in as sensitive variables or stay
+# generated in Secrets Manager.
+
+# aws_region = "us-east-1"
+
+# instance_type = "t3.micro"
+# source_ref    = "main"
+
+# Optional: open SSH (port 22) to one CIDR. Leave unset for SSM-only access.
+# admin_cidr = "203.0.113.10/32"
+
+# Sensitive overrides. Leave all of them unset to let Terraform generate
+# random values in Secrets Manager on first apply.
+# token_secret        = "REPLACE_WITH_A_LONG_RANDOM_STRING"
+# internal_api_key    = "REPLACE_WITH_A_LONG_RANDOM_STRING"
+# auth_db_password    = "REPLACE_WITH_A_STRONG_PASSWORD"
+# messages_db_password = "REPLACE_WITH_A_STRONG_PASSWORD"
+# resend_api_key      = "REPLACE_WITH_THE_REAL_RESEND_KEY"
