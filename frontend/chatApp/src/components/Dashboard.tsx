@@ -98,6 +98,11 @@ function Dashboard() {
       setError("Enter the recipient email");
       return;
     }
+    // Allowlist the shape before it reaches a request URL.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)) {
+      setError("Enter a valid email address");
+      return;
+    }
 
     const token = localStorage.getItem("token");
     if (!token) {
@@ -106,8 +111,9 @@ function Dashboard() {
     }
 
     try {
+      const query = new URLSearchParams({ email: candidate });
       const existsResponse = await fetch(
-        `/api/auth/users/exists?email=${encodeURIComponent(candidate)}`,
+        `/api/auth/users/exists?${query.toString()}`,
         {
           method: "GET",
           headers: {
