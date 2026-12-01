@@ -186,5 +186,3 @@ the two Babel 8 updates, which cannot move without the whole preset family.
 | How is the infrastructure priced and applied? | `deploy/terraform/README.md`                   |
 | What did the scanners find and what was done? | `.github/SECURITY.md`                          |
 | What are the next delivery stages?            | `PLAN.md` (local planning file, not committed) |
-
-This line has   broken spacing and "quotes" to fail prettier.
