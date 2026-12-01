@@ -206,7 +206,7 @@ jobs:
           : "${SONAR_TOKEN:?Add SONAR_TOKEN as an Actions and Dependabot secret}"
           : "${SONAR_PROJECT_KEY:?Set the SONAR_PROJECT_KEY repository variable}"
           : "${SONAR_ORGANIZATION:?Set the SONAR_ORGANIZATION repository variable}"
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: ${{ env.SONAR_ANALYSIS_REQUIRED == 'true' }}
         with:
           name: test-coverage
@@ -290,7 +290,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: built-images
           path: .ci-images
