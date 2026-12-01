@@ -102,6 +102,18 @@ test("logout clears credentials and navigates to login", async () => {
   expect(localStorage.getItem("token")).toBeNull();
 });
 
+// Native type=email validation stops malformed addresses before submit, so
+// this value passes it and reaches the shape check in the component.
+test("rejects a recipient email without a dotted domain", async () => {
+  mount();
+  fireEvent.change(screen.getByLabelText("Recipient Email:"), {
+    target: { value: "bob@localhost" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Open Chat" }));
+  await screen.findByText("Enter a valid email address");
+  expect(screen.queryByText(`Chatting with ${bob}`)).not.toBeInTheDocument();
+});
+
 test("validates recipient selection and handles a lost session", async () => {
   mount();
   fireEvent.click(screen.getByRole("button", { name: "Open Chat" }));
