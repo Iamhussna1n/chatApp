@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Pinned upstream release assets. Verify before executing or extracting them.
-tool="${1:?Usage: install-tool.sh gitleaks|hadolint|trivy|actionlint|shellcheck}"
+tool="${1:?Usage: install-tool.sh gitleaks|hadolint|trivy|actionlint|shellcheck|terraform}"
 case "$tool" in
   gitleaks)
     url='https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz'
@@ -33,6 +33,12 @@ case "$tool" in
     kind='archive'
     member='shellcheck-v0.11.0/shellcheck'
     ;;
+  terraform)
+    url='https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip'
+    checksum='e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b'
+    kind='zip'
+    member='terraform'
+    ;;
   *) printf 'Unsupported tool: %s\n' "$tool" >&2; exit 2 ;;
 esac
 
@@ -51,6 +57,9 @@ install_dir="${CI_TOOLS_DIR:-${RUNNER_TEMP:-/tmp}/chatapp-ci-tools}"
 mkdir -p "$install_dir"
 if [[ "$kind" == archive ]]; then
   tar -xf "$temp_dir/download" -C "$temp_dir" "$member"
+  install -m 0755 "$temp_dir/$member" "$install_dir/$tool"
+elif [[ "$kind" == zip ]]; then
+  unzip -o -q "$temp_dir/download" "$member" -d "$temp_dir"
   install -m 0755 "$temp_dir/$member" "$install_dir/$tool"
 else
   install -m 0755 "$temp_dir/download" "$install_dir/$tool"

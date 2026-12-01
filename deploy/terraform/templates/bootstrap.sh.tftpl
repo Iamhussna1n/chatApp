@@ -1,0 +1,73 @@
+#!/bin/bash
+set -euo pipefail
+
+# Bootstraps one chatapp instance: installs Docker and the compose plugin,
+# checks out the pinned repo ref, writes /opt/chatapp/.env from Secrets
+# Manager through the instance role, and starts the compose stack via
+# systemd. Secret values only ever live in shell variables and a 0600 file;
+# they are never echoed to the journal, logs or a world-readable file.
+
+retry() {
+  local attempt=0
+  until "$@"; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 6 ]; then
+      echo "bootstrap: command failed after 6 attempts: $*" >&2
+      return 1
+    fi
+    sleep $((attempt * 5))
+  done
+}
+
+secret_value() {
+  aws secretsmanager get-secret-value \
+    --secret-id "$1" --query SecretString --output text \
+    | jq -r --arg key "$2" '.[$key]'
+}
+
+dnf install -y docker git jq
+systemctl enable --now docker
+
+mkdir -p /usr/local/lib/docker/cli-plugins
+retry curl -fsSL \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose-plugin \
+  "https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-x86_64"
+chmod 0755 /usr/local/lib/docker/cli-plugins/docker-compose-plugin
+
+install -d -m 0755 /opt/chatapp-src
+retry git clone --depth 1 --branch "${source_ref}" "${repo_url}" /opt/chatapp-src
+
+install -d -m 0755 /opt/chatapp
+cp "/opt/chatapp-src/deploy/${deploy_dir}/docker-compose.yml" /opt/chatapp/docker-compose.yml
+
+umask 077
+cat > /opt/chatapp/.env <<EOF
+DOCKER_REGISTRY=${docker_registry}
+IMAGE_TAG=${image_tag}
+%{ for line in env_lines ~}
+${line}
+%{ endfor ~}
+EOF
+chmod 0600 /opt/chatapp/.env
+
+cat > /etc/systemd/system/chatapp.service <<'UNIT'
+[Unit]
+Description=ChatApp docker compose stack
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/chatapp
+ExecStart=/usr/bin/docker compose up -d
+ExecStop=/usr/bin/docker compose down
+TimeoutStartSec=600
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable chatapp.service
+retry docker compose -f /opt/chatapp/docker-compose.yml up -d

@@ -74,6 +74,13 @@ jobs:
         run: |
           bash .github/workflows/scripts/install-tool.sh actionlint
           bash .github/workflows/scripts/install-tool.sh shellcheck
+          bash .github/workflows/scripts/install-tool.sh terraform
+      - name: Terraform format and validate
+        run: |
+          terraform fmt -check -recursive deploy/terraform
+          cd deploy/terraform
+          terraform init -backend=false
+          terraform validate
       - name: Validate workflows and automation scripts
         run: |
           actionlint

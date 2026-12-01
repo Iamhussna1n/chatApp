@@ -1,6 +1,7 @@
 # Terraform Deployment Handoff Spec
 
 This document specifies everything Terraform needs to provision and boot the 3-EC2 microservices deployment.
+The infrastructure is implemented as Terraform in [deploy/terraform/](terraform/README.md).
 
 ## 1. Docker Images to Pull
 
