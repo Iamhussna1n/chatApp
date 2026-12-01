@@ -49,6 +49,7 @@
   "overrides": {
     "ajv@^6.0.0": {
       "uri-js": "npm:fast-uri@4.2.4"
-    }
+    },
+    "cross-spawn": "7.1.2"
   }
 }
