@@ -85,7 +85,7 @@ function Dashboard() {
         console.error(err);
       }
     },
-    [handleUnauthorized]
+    [handleUnauthorized],
   );
 
   async function handleSelectRecipient(e?: React.FormEvent) {
@@ -113,7 +113,7 @@ function Dashboard() {
           headers: {
             authorization: `Bearer ${token}`,
           },
-        }
+        },
       );
 
       if (existsResponse.status === 401) {
@@ -249,8 +249,16 @@ function Dashboard() {
   }
 
   return (
-    <div style={{ maxWidth: 640, margin: "32px auto", fontFamily: "sans-serif" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div
+      style={{ maxWidth: 640, margin: "32px auto", fontFamily: "sans-serif" }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
         <h1>ChatApp</h1>
         <div>
           <span style={{ marginRight: 12 }}>{userEmail}</span>
@@ -258,7 +266,10 @@ function Dashboard() {
         </div>
       </div>
 
-      <form onSubmit={handleSelectRecipient} style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+      <form
+        onSubmit={handleSelectRecipient}
+        style={{ display: "flex", gap: 8, marginBottom: 16 }}
+      >
         <label htmlFor="recepient" style={{ alignSelf: "center" }}>
           Recipient Email:
         </label>
@@ -277,7 +288,14 @@ function Dashboard() {
       {status && <p style={{ color: "green" }}>{status}</p>}
 
       {activeRecipient && (
-        <div style={{ border: "1px solid #ccc", padding: 12, borderRadius: 6, marginBottom: 16 }}>
+        <div
+          style={{
+            border: "1px solid #ccc",
+            padding: 12,
+            borderRadius: 6,
+            marginBottom: 16,
+          }}
+        >
           <div style={{ marginBottom: 8, fontWeight: "bold" }}>
             Chatting with {activeRecipient}
           </div>
@@ -293,7 +311,10 @@ function Dashboard() {
             )}
           </div>
 
-          <form onSubmit={handleSendMessage} style={{ display: "flex", gap: 8 }}>
+          <form
+            onSubmit={handleSendMessage}
+            style={{ display: "flex", gap: 8 }}
+          >
             <input
               type="text"
               id="entermsg"
@@ -305,7 +326,11 @@ function Dashboard() {
             <button type="submit" disabled={sending}>
               {sending ? "Sending..." : "Send"}
             </button>
-            <button type="button" onClick={handleSendEmail} disabled={sendingEmail}>
+            <button
+              type="button"
+              onClick={handleSendEmail}
+              disabled={sendingEmail}
+            >
               {sendingEmail ? "Emailing..." : "Send Email"}
             </button>
           </form>

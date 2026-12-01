@@ -1,0 +1,9 @@
+**/node_modules/
+**/dist/
+**/coverage/
+.ci-reports/
+.ci-images/
+coverage-download/
+deliverables/
+# Historical monolith is no longer a deployed service.
+backend/

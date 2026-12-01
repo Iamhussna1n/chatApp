@@ -1,0 +1,332 @@
+name: ChatApp CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  source:
+    name: 01 Source validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Validate active service directories
+        run: node .github/workflows/scripts/ci.mjs source
+
+  secrets:
+    name: 02 Secret scanning
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install checksum verified Gitleaks
+        run: bash .github/workflows/scripts/install-tool.sh gitleaks
+      - name: Scan complete Git history
+        run: |
+          mkdir -p .ci-reports
+          gitleaks git . --log-opts="--all" --redact=100 \
+            --report-format json --report-path .ci-reports/gitleaks.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ always() }}
+        with:
+          name: secret-scan-report
+          path: .ci-reports/gitleaks.json
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+
+  lint:
+    name: 03 Linting
+    needs: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install pipeline linters
+        run: |
+          bash .github/workflows/scripts/install-tool.sh actionlint
+          bash .github/workflows/scripts/install-tool.sh shellcheck
+      - name: Validate workflows and automation scripts
+        run: |
+          actionlint
+          find .github/workflows/scripts deploy -type f -name '*.sh' -print0 \
+            | xargs -0 -r shellcheck
+          node --test .github/workflows/tests/*.test.mjs
+      - name: Lint services and check frontend types
+        run: node .github/workflows/scripts/ci.mjs lint
+
+  format:
+    name: 04 Formatting
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Check formatting without changing files
+        run: >-
+          npx --yes prettier@3.6.2 --check .
+          --config .github/workflows/config/prettier.json
+          --ignore-path .github/workflows/config/prettierignore
+
+  dockerfile_lint:
+    name: 05 Dockerfile linting
+    needs: format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install checksum verified Hadolint
+        run: bash .github/workflows/scripts/install-tool.sh hadolint
+      - name: Enforce Dockerfile requirements and run Hadolint
+        run: node .github/workflows/scripts/ci.mjs dockerfiles
+
+  tests:
+    name: 06 Tests and coverage
+    needs: dockerfile_lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      auth-postgres:
+        image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-local-only
+          POSTGRES_DB: auth_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d auth_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      messages-postgres:
+        image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-local-only
+          POSTGRES_DB: messages_test
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d messages_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      AUTH_TEST_DATABASE_URL: postgresql://postgres:ci-local-only@127.0.0.1:5432/auth_test
+      MESSAGES_TEST_DATABASE_URL: postgresql://postgres:ci-local-only@127.0.0.1:5433/messages_test
+      NODE_ENV: test
+      CI: "true"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Generate ephemeral test secrets
+        run: |
+          echo "TOKEN_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "INTERNAL_API_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Run each service test suite and enforce coverage
+        run: node .github/workflows/scripts/ci.mjs tests
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ always() }}
+        with:
+          name: test-coverage
+          path: |
+            frontend/chatApp/coverage/
+            services/auth-service/coverage/
+            services/messages-service/coverage/
+            .ci-reports/lcov.info
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+
+  sonar:
+    name: 07 Static analysis
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # SonarQube Cloud Free supports the default branch and PRs targeting it.
+      SONAR_ANALYSIS_REQUIRED: ${{ (github.event_name == 'pull_request' && github.base_ref == github.event.repository.default_branch) || (github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) }}
+    steps:
+      - name: Record SonarCloud Free analysis scope
+        run: |
+          if [[ "$SONAR_ANALYSIS_REQUIRED" == "true" ]]; then
+            echo "SonarCloud analysis and its quality gate are required for this run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "SonarCloud analysis does not apply to this run: the Free plan supports the default branch and PRs targeting it. Open a PR into the default branch for Sonar analysis. Other CI checks still run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: ${{ env.SONAR_ANALYSIS_REQUIRED == 'true' }}
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate SonarCloud configuration
+        if: ${{ env.SONAR_ANALYSIS_REQUIRED == 'true' }}
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+        run: |
+          : "${SONAR_TOKEN:?Add SONAR_TOKEN as an Actions and Dependabot secret}"
+          : "${SONAR_PROJECT_KEY:?Set the SONAR_PROJECT_KEY repository variable}"
+          : "${SONAR_ORGANIZATION:?Set the SONAR_ORGANIZATION repository variable}"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: ${{ env.SONAR_ANALYSIS_REQUIRED == 'true' }}
+        with:
+          name: test-coverage
+          path: coverage-download
+      - name: Restore merged coverage report
+        if: ${{ env.SONAR_ANALYSIS_REQUIRED == 'true' }}
+        run: |
+          mkdir -p .ci-reports
+          cp coverage-download/.ci-reports/lcov.info .ci-reports/lcov.info
+          test -s .ci-reports/lcov.info
+      - name: Scan and wait for the quality gate
+        if: ${{ env.SONAR_ANALYSIS_REQUIRED == 'true' }}
+        uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >-
+            -Dproject.settings=.github/workflows/config/sonar-project.properties
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=600
+
+  dependencies:
+    name: 08 Dependency scanning
+    needs: sonar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Scan every active service including development dependencies
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: node .github/workflows/scripts/ci.mjs dependencies
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ always() }}
+        with:
+          name: dependency-scan-reports
+          path: .ci-reports/snyk-*.json
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+
+  build:
+    name: 09 Image build
+    needs: dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build images once without publishing
+        run: node .github/workflows/scripts/ci.mjs build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: built-images
+          path: .ci-images/
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: error
+
+  images:
+    name: 10 Image scanning
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: built-images
+          path: .ci-images
+      - name: Install checksum verified Trivy
+        run: bash .github/workflows/scripts/install-tool.sh trivy
+      - name: Scan exact image archives from stage 09
+        run: node .github/workflows/scripts/ci.mjs images
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ always() }}
+        with:
+          name: image-scan-reports
+          path: .ci-reports/trivy-*.json
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+
+  ci_gate:
+    name: CI gate
+    if: ${{ always() }}
+    needs:
+      - source
+      - secrets
+      - lint
+      - format
+      - dockerfile_lint
+      - tests
+      - sonar
+      - dependencies
+      - build
+      - images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless all ten stages succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'length == 10 and all(.[]; .result == "success")'

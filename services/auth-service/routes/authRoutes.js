@@ -37,7 +37,7 @@ router.post("/signup", async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
     await pool.query(
       "INSERT INTO users (email, password_hash) VALUES ($1, $2)",
-      [email, passwordHash]
+      [email, passwordHash],
     );
 
     return res.status(201).json({ message: "Signup successful" });
@@ -63,7 +63,7 @@ router.post("/login", async (req, res) => {
 
     const result = await pool.query(
       "SELECT id, email, password_hash FROM users WHERE email = $1",
-      [email]
+      [email],
     );
     const user = result.rows[0];
 
@@ -79,7 +79,7 @@ router.post("/login", async (req, res) => {
     const token = jwt.sign(
       { userId: user.id, email: user.email },
       process.env.TOKEN_SECRET,
-      { expiresIn: "1h" }
+      { expiresIn: "1h" },
     );
 
     return res.status(200).json({
@@ -105,12 +105,14 @@ router.get("/users/exists", authenticateUserOrInternal, async (req, res) => {
   try {
     const email = normalizeEmail(req.query.email);
     if (!email) {
-      return res.status(400).json({ exists: false, message: "Email is required" });
+      return res
+        .status(400)
+        .json({ exists: false, message: "Email is required" });
     }
 
     const result = await pool.query(
       "SELECT 1 FROM users WHERE email = $1 LIMIT 1",
-      [email]
+      [email],
     );
     const exists = result.rowCount > 0;
 

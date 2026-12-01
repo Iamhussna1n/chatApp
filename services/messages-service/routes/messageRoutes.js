@@ -30,7 +30,7 @@ async function verifyRecipientExists(email) {
       headers: {
         "x-internal-api-key": process.env.INTERNAL_API_KEY || "",
       },
-    }
+    },
   );
 
   if (!response.ok) {
@@ -47,7 +47,9 @@ router.get("/health", async (req, res) => {
     return res.status(200).json({ status: "ok", service: "messages-service" });
   } catch (error) {
     console.error("Healthcheck failed:", error);
-    return res.status(503).json({ status: "error", service: "messages-service" });
+    return res
+      .status(503)
+      .json({ status: "error", service: "messages-service" });
   }
 });
 
@@ -56,7 +58,7 @@ router.post("/list", authenticateJWT, async (req, res) => {
   try {
     const userEmail = normalizeEmail(req.user.email);
     const recipientEmail = normalizeEmail(
-      req.body.recipientEmail || req.body.recepientEmail
+      req.body.recipientEmail || req.body.recepientEmail,
     );
 
     if (!recipientEmail) {
@@ -78,7 +80,7 @@ router.post("/list", authenticateJWT, async (req, res) => {
        WHERE (sender_email = $1 AND recipient_email = $2)
           OR (sender_email = $2 AND recipient_email = $1)
        ORDER BY created_at ASC`,
-      [userEmail, recipientEmail]
+      [userEmail, recipientEmail],
     );
 
     return res.status(200).json(result.rows);
@@ -93,9 +95,10 @@ router.post("/send", authenticateJWT, async (req, res) => {
   try {
     const userEmail = normalizeEmail(req.user.email);
     const recipientEmail = normalizeEmail(
-      req.body.recipientEmail || req.body.recepientEmail
+      req.body.recipientEmail || req.body.recepientEmail,
     );
-    const message = typeof req.body.message === "string" ? req.body.message.trim() : "";
+    const message =
+      typeof req.body.message === "string" ? req.body.message.trim() : "";
 
     if (!recipientEmail || !message) {
       return res
@@ -116,7 +119,7 @@ router.post("/send", authenticateJWT, async (req, res) => {
                  recipient_email AS "recipientEmail",
                  message,
                  created_at AS "timeStamp"`,
-      [userEmail, recipientEmail, message]
+      [userEmail, recipientEmail, message],
     );
 
     return res.status(201).json({
@@ -134,7 +137,7 @@ router.post("/email", authenticateJWT, async (req, res) => {
   try {
     const senderEmail = normalizeEmail(req.user.email);
     const recipientEmail = normalizeEmail(
-      req.body.recipient || req.body.recepient
+      req.body.recipient || req.body.recepient,
     );
     const context =
       typeof req.body.context === "string" && req.body.context.trim()

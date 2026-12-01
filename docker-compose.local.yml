@@ -62,7 +62,7 @@ services:
       - auth-service
       - messages-service
     ports:
-      - "8080:80"
+      - "8080:8080"
     environment:
       AUTH_SERVICE_HOST: auth-service
       AUTH_SERVICE_PORT: 4001
