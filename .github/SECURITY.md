@@ -18,6 +18,21 @@ remediation owner, remediation or investigation, and tracking reference. A recor
 does not override the security gate. Synthetic local/CI database credentials are
 only for disposable environments and must never be reused in production.
 
+## Recorded static analysis findings
+
+A SonarCloud quality gate run on main failed on 1 December 2026 with
+new_security_rating = C, from seven VULNERABILITY issues in new code. All seven
+were remediated in code and re-verified by the same gate:
+
+| Rule and location                                               | Severity    | Remediation                                                                                                                                                                                    |
+| --------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| docker:S6505 - both service Dockerfiles, npm ci                 | MAJOR       | Added --ignore-scripts to npm ci. No production dependency ships an install script, so no prebuilt binary is lost.                                                                             |
+| javascript:S5122 - auth-service/app.js, messages-service/app.js | MAJOR       | Replaced the blanket cors() with an origin allowlist read from ALLOWED_ORIGINS. Same-origin browser calls need no CORS headers, so an empty value is correct for the single-origin deployment. |
+| javascript:S5689 - both service app.js                          | MINOR       | app.disable("x-powered-by") removes the Express version header.                                                                                                                                |
+| tssecurity:S8476 - Dashboard.tsx recipient lookup               | HIGH impact | The recipient email is checked against an anchored allowlist before it is used, and the query string is built with URLSearchParams instead of string interpolation.                            |
+
+Recorded without changing the quality gate or any scanner threshold.
+
 ## Recorded dependency findings
 
 A local npm audit on 30 November 2026 reported no HIGH or CRITICAL findings after
