@@ -18,6 +18,18 @@ remediation owner, remediation or investigation, and tracking reference. A recor
 does not override the security gate. Synthetic local/CI database credentials are
 only for disposable environments and must never be reused in production.
 
+## Blocked upstream findings, 1 December 2026
+
+Two Dependabot major-version updates cannot pass CI in this repository. They
+are recorded here rather than suppressed, and neither has been merged.
+
+| Update | Where it blocks | Evidence and position |
+| --- | --- | --- |
+| node 24-alpine to 25-alpine, PRs 3 and 5 | Stage 10 image scanning | The node:25-alpine image ships 7 HIGH findings in its Alpine packages: CVE-2026-14456 and CVE-2026-45447 in libcrypto3 and libssl3, CVE-2026-107891 in musl and CVE-2026-85091 in zlib. Trivy reports Total: 7 (HIGH: 7, CRITICAL: 0) and the stage fails. There is no repository-side fix: the packages are part of the upstream base image. Stay on node 24-alpine until the Alpine repositories carry the fixed versions. |
+| @babel/core 8.1.4 and @babel/preset-react 8.0.1, PRs 14 and 17 | Stage 03 linting | Each PR fails on its own. @babel/preset-react 8 requires @babel/core ^8, and @babel/core 8 rejects @babel/preset-env 7 with "Requires Babel ^7.0.0-0, but was loaded with 8.1.4". Moving to Babel 8 means moving the whole preset family in one change, which is a migration to plan rather than a bump to merge. Left open and unmerged. |
+
+Recorded without changing the quality gate or any scanner threshold.
+
 ## Recorded static analysis findings
 
 A SonarCloud quality gate run on main failed on 1 December 2026 with
