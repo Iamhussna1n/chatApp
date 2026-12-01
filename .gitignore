@@ -4,3 +4,11 @@ node_modules
 .ci-images/
 coverage-download/
 coverage/
+
+# Terraform local state and provider cache
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+crash.log
+*.tfvars
