@@ -32,6 +32,15 @@ Recorded without changing the quality gate or any scanner threshold.
 
 ## Recorded static analysis findings
 
+A newly published openssl vulnerability reached the Trivy database on 1
+December 2026 and failed image scanning on the auth and messages images.
+`node:24-alpine` had shipped libcrypto3 and libssl3 3.5.9-r0, and
+CVE-2026-124709 (openssl denial of service via a memory leak in QUIC stream
+handling, HIGH) is fixed in 3.5.9-r2. Both service Dockerfiles now upgrade
+those two packages with pinned versions until the base image tag catches up,
+which is the pattern the frontend image already used. Verified by building
+and scanning the image locally before pushing.
+
 A SonarCloud quality gate run on main failed on 1 December 2026 with
 new_security_rating = C, from seven VULNERABILITY issues in new code. All seven
 were remediated in code and re-verified by the same gate:

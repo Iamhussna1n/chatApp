@@ -8,6 +8,9 @@ FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea
 # Dependencies are installed in the previous stage; runtime starts Node directly.
 RUN rm -rf /usr/local/lib/node_modules/npm /opt/yarn-* \
     /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg
+# openssl shipped 3.5.9-r0 when node:24-alpine was published. Apply the fixed
+# packages now; drop this when the image tag catches up.
+RUN apk add --no-cache --upgrade libcrypto3=3.5.9-r2 libssl3=3.5.9-r2
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules
