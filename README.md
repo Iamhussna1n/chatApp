@@ -98,6 +98,11 @@ service itself sees the same path without its `/api/<service>` prefix.
 
 ## Run it locally
 
+Use Node 24, the version CI pins. On Node 22 with npm 10 the frontend's
+`npm ci` fails on a peer dependency between `@vitejs/plugin-react` and
+`@rolldown/plugin-babel`; npm 11.21 and later resolve it, so the stack is
+consistent with the pipeline but needs that toolchain.
+
 The whole stack, including both databases:
 
 ```bash
