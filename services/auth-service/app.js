@@ -3,7 +3,14 @@ const cors = require("cors");
 const authRoutes = require("./routes/authRoutes");
 
 const app = express();
-app.use(cors());
+// Same-origin calls need no CORS headers. Only origins named in
+// ALLOWED_ORIGINS may call this API cross-origin; an empty list allows none.
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+app.use(cors({ origin: allowedOrigins }));
+app.disable("x-powered-by");
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use("/", authRoutes);
