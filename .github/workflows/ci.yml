@@ -219,7 +219,7 @@ jobs:
           test -s .ci-reports/lcov.info
       - name: Scan and wait for the quality gate
         if: ${{ env.SONAR_ANALYSIS_REQUIRED == 'true' }}
-        uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
