@@ -108,10 +108,10 @@ cd deploy/terraform
 terraform destroy
 ```
 
-Destroying also deletes the Secrets Manager secrets (they enter a 7-day
-deletion window via the KMS key setting) and releases both Elastic IPs.
-Empty and delete the state bucket and lock table afterwards if the account
-is being closed.
+Destroying also deletes the Secrets Manager secrets, which AWS then keeps for
+a 7-day recovery window, and releases both Elastic IPs. The KMS key enters its
+own 7-day deletion window. Empty and delete the state bucket and lock table
+afterwards if the account is being closed.
 
 ## How the .env files are populated at runtime
 
