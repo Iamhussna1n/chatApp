@@ -24,18 +24,16 @@ env:
 #   wave 2  secrets, lint, format, dockerfile_lint, dependencies
 #                                each reads only the checkout and the
 #                                lockfiles, so nothing waits for the others
-#   wave 3  tests, build          both need code that passed the cheap gates;
-#                                build additionally needs Dockerfiles that
-#                                passed the container policy
+#   wave 3  tests, build          both wait for every wave 2 job, so a cheap
+#                                failure still stops the expensive work
 #   wave 4  sonar, images         each consumes one artifact: the coverage
 #                                report from tests, the image archives from build
 #   wave 5  ci_gate               always, and only passes when all ten passed
 #
-# The cheap gates of wave 2 still run before the expensive work of waves 3 and
-# 4, so a formatting error fails the run in about 25 seconds rather than after
-# the builds, and nothing scans or builds code that a linter has already
-# rejected. Wave 2 is deliberately not placed after source's failure: source
-# fails fast and its stages are the ones that would otherwise wait longest.
+# Running the wave 2 checks side by side costs about two seconds of green-run
+# time against the slowest of them, and it is what keeps fail fast: with them
+# as gates, a formatting error skips tests, both builds, SonarCloud and Trivy
+# instead of paying for all of them first.
 
 jobs:
   source:
@@ -148,7 +146,12 @@ jobs:
 
   tests:
     name: 06 Tests and coverage
-    needs: lint
+    needs:
+      - secrets
+      - lint
+      - format
+      - dockerfile_lint
+      - dependencies
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -286,8 +289,11 @@ jobs:
   build:
     name: 09 Image build
     needs:
+      - secrets
       - lint
+      - format
       - dockerfile_lint
+      - dependencies
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
