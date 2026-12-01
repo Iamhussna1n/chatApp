@@ -22,6 +22,17 @@ variable "repo_url" {
   default     = "https://github.com/Iamhussna1n/chatApp.git"
 }
 
+variable "github_repository" {
+  description = "owner/repo the GitHub OIDC trust policy is scoped to; only this repository can assume the ECR publishing role."
+  type        = string
+  default     = "Iamhussna1n/chatApp"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$", var.github_repository))
+    error_message = "Use the owner/repo form, for example Iamhussna1n/chatApp: a full URL or a .git suffix becomes an OIDC subject that never matches, and the publish workflow then fails at AssumeRole rather than here."
+  }
+}
+
 variable "source_ref" {
   description = "Git ref (branch, tag or SHA) the instances check out."
   type        = string

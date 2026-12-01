@@ -1,3 +1,13 @@
+output "ecr_repository_urls" {
+  description = "ECR repository URL per service, keyed frontend, auth, messages; the publish workflow tags images with these."
+  value       = { for service, repository in aws_ecr_repository.chatapp : service => repository.repository_url }
+}
+
+output "ecr_publish_role_arn" {
+  description = "Role the GitHub OIDC publishing workflow assumes; no long-lived AWS access keys are involved."
+  value       = aws_iam_role.ecr_publish.arn
+}
+
 output "frontend_url" {
   description = "Public URL of the nginx frontend (EC2-1)."
   value       = "http://${aws_eip.frontend.public_ip}"
